@@ -18,14 +18,15 @@ import javax.swing.table.DefaultTableModel;
 import logica.CursoPosgrado;
 import logica.LineaInvestigacion;
 import logica.PlanMaestria;
+import logica.ReporteDefensa;
+import logica.ReporteDepartamento;
 import logica.Vicedecanato;
 
 /**
  * Ventana de los reportes R1 a R6.
  * Segun el reporte elegido cambia el dato que se pide y las columnas de la tabla.
  *
- * NOTA: los reportes todavia no estan implementados en la logica,
- * por eso el boton Mostrar solo muestra un aviso.
+ * NOTA: por ahora solo estan hechos R1 y R2, los demas muestran un aviso.
  */
 public class VentanaReportes extends JFrame {
 
@@ -104,9 +105,22 @@ public class VentanaReportes extends JFrame {
 		JButton btnMostrar = new JButton("Mostrar");
 		btnMostrar.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
-				// Pendiente: cuando Vicedecanato tenga los metodos de los reportes,
-				// aqui se llama al metodo y se llena la tabla con el resultado
-				JOptionPane.showMessageDialog(null, "Funcionalidad no implementada todav\u00eda.");
+				int r = cbReporte.getSelectedIndex();
+				modelo.setRowCount(0);
+				try {
+					if (r == 0) {
+						mostrarR1();
+					} else if (r == 1) {
+						mostrarR2();
+					} else {
+						JOptionPane.showMessageDialog(null, "Este reporte todav\u00eda no est\u00e1 implementado.");
+					}
+				} catch (NumberFormatException ex) {
+					JOptionPane.showMessageDialog(null, "El a\u00f1o debe ser un n\u00famero entero.", "Error",
+							JOptionPane.ERROR_MESSAGE);
+				} catch (IllegalArgumentException ex) {
+					JOptionPane.showMessageDialog(null, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+				}
 			}
 		});
 		btnMostrar.setBounds(410, 41, 100, 23);
@@ -133,6 +147,38 @@ public class VentanaReportes extends JFrame {
 		contentPane.add(btnVolver);
 
 		cambiarReporte();
+	}
+
+	// R1: una fila por departamento con su actividad en el anio escrito
+	private void mostrarR1() {
+		int anio = Integer.parseInt(txtParametro.getText().trim());
+		for (ReporteDepartamento fila : vicedecanato.reporteActividadDepartamentos(anio)) {
+			modelo.addRow(new Object[] { fila.getDepartamento().getNombre(), fila.getPuntaje(),
+					fila.getCursosImpartidos(), fila.getCursosRecibidos(), fila.getCreditosObtenidos() });
+		}
+		if (modelo.getRowCount() == 0) {
+			JOptionPane.showMessageDialog(null, "No hay departamentos registrados.");
+		}
+	}
+
+	// R2: una fila por docente matriculado en el plan elegido
+	private void mostrarR2() {
+		if (cbParametro.getSelectedIndex() == -1) {
+			JOptionPane.showMessageDialog(null, "No hay planes de maestr\u00eda registrados.");
+			return;
+		}
+		PlanMaestria plan = vicedecanato.getPlanes().get(cbParametro.getSelectedIndex());
+		for (ReporteDefensa fila : vicedecanato.reporteHabilitadosDefensa(plan)) {
+			String estado = "No habilitado";
+			if (fila.isHabilitado()) {
+				estado = "Habilitado";
+			}
+			modelo.addRow(new Object[] { fila.getDocente().getNombre(), fila.getCreditosObtenidos(),
+					fila.getCreditosExigidos(), fila.getCreditosFaltantes(), estado });
+		}
+		if (modelo.getRowCount() == 0) {
+			JOptionPane.showMessageDialog(null, "El plan no tiene docentes matriculados.");
+		}
 	}
 
 	// Ajusta los campos y las columnas segun el reporte elegido
