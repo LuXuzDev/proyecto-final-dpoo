@@ -118,6 +118,12 @@ public class Articulo implements IPuntuable{
 	
 	
 	@Override
+	public int getAnio() {
+		return anioPublicacion;
+	}
+	
+	
+	@Override
 	public int calcularPuntos() {
 		if (grupoImpacto == null) {
 			return 0;
